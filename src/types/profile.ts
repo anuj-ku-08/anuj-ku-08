@@ -1,5 +1,17 @@
 export type ThemeId = 'aurora' | 'ember' | 'prism' | 'cosmic';
 
+export interface ThemeHexPalette {
+  bg: string;
+  bgAlt: string;
+  border: string;
+  title: string;
+  text: string;
+  muted: string;
+  accent: string;
+  secondary: string;
+  badgeLabelBg: string;
+}
+
 export interface ThemePreset {
   id: ThemeId;
   name: string;
@@ -10,6 +22,7 @@ export interface ThemePreset {
   particleColors: string[];
   linkColor: string;
   lineOpacity: number;
+  hex: ThemeHexPalette;
 }
 
 export interface GitHubProfile {
@@ -68,4 +81,31 @@ export interface LanguageStat {
   repoCount: number;
   stars: number;
   percentage: number;
+}
+
+export interface ActivityTotals {
+  pullRequests: number;
+  issues: number;
+  source: 'live' | 'estimated';
+}
+
+export type StatsGlowLevel = 'off' | 'subtle' | 'vivid';
+export type StatsGradientStyle = 'wash' | 'diagonal' | 'matte';
+export type StatsLayoutMode = 'grid' | 'list' | 'compact';
+
+export interface StatsCardConfig {
+  showCommits: boolean;
+  showPrs: boolean;
+  showIssues: boolean;
+  showStars: boolean;
+  glowLevel: StatsGlowLevel;
+  gradientStyle: StatsGradientStyle;
+  layoutMode: StatsLayoutMode;
+}
+
+export interface ReadmeExportConfig {
+  liveAppUrl: string;
+  linkedinHandle: string;
+  xHandle: string;
+  tagline: string;
 }

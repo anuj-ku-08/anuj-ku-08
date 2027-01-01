@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pause, Play, RefreshCw, Info, Check } from 'lucide-react';
+import { Pause, Play, RefreshCw, Info, Check, FileCode2 } from 'lucide-react';
 import type { ThemeId } from '../types/profile';
 import { THEME_PRESETS } from '../data/themes';
 import type { ParticleDensity } from './AmbientBackground';
@@ -15,6 +15,7 @@ interface ThemeSwitcherBarProps {
   isLoading: boolean;
   statusNote?: string;
   onOpenEdit: () => void;
+  onOpenReadme: () => void;
 }
 
 export function ThemeSwitcherBar({
@@ -28,12 +29,13 @@ export function ThemeSwitcherBar({
   isLoading,
   statusNote,
   onOpenEdit,
+  onOpenReadme,
 }: ThemeSwitcherBarProps) {
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   return (
     <section aria-label="Theme and animation controls" className="pb-12">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="font-display text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
@@ -114,6 +116,20 @@ export function ThemeSwitcherBar({
                 aria-hidden="true"
               />
               {isLoading ? 'Syncing' : 'Sync GitHub'}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenReadme}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+              style={{
+                borderColor: 'var(--border-strong)',
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent-primary)',
+              }}
+            >
+              <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Profile README
             </button>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import type {
+  ActivityTotals,
   ContributionDay,
   ContributionStats,
   GitHubProfile,
@@ -17,6 +18,7 @@ export interface GitHubFetchResult {
   repos: Repository[];
   contributions: ContributionDay[];
   contributionsSource: 'live' | 'estimated';
+  activityTotals: ActivityTotals;
 }
 
 interface RawGitHubUser {
@@ -57,6 +59,21 @@ interface RawContributionResponse {
     count: number;
     level: number;
   }>;
+}
+
+interface RawSearchIssuesResponse {
+  total_count?: number;
+}
+
+export function estimateActivityTotals(
+  repos: Repository[],
+  contributions: ContributionDay[]
+): ActivityTotals {
+  const totalContrib = contributions.reduce((sum, d) => sum + d.count, 0);
+  const openIssuesSum = repos.reduce((sum, r) => sum + r.openIssues, 0);
+  const pullRequests = Math.max(8, Math.round(totalContrib * 0.09) + Math.round(repos.length * 1.5));
+  const issues = Math.max(4, openIssuesSum + Math.round(totalContrib * 0.04));
+  return { pullRequests, issues, source: 'estimated' };
 }
 
 async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 8000): Promise<T> {
@@ -180,11 +197,36 @@ export async function fetchGitHubBundle(usernameInput: string): Promise<GitHubFe
           : undefined,
     };
 
+    // Fetch live PR and issue totals via GitHub Search API (graceful fallback if rate-limited)
+    let activityTotals = estimateActivityTotals(sortedRepos, contributions);
+    try {
+      const [prRes, issueRes] = await Promise.all([
+        fetchJsonWithTimeout<RawSearchIssuesResponse>(
+          `https://api.github.com/search/issues?q=author:${encodeURIComponent(user.login)}+type:pr&per_page=1`,
+          6000
+        ),
+        fetchJsonWithTimeout<RawSearchIssuesResponse>(
+          `https://api.github.com/search/issues?q=author:${encodeURIComponent(user.login)}+type:issue&per_page=1`,
+          6000
+        ),
+      ]);
+      if (typeof prRes.total_count === 'number' && typeof issueRes.total_count === 'number') {
+        activityTotals = {
+          pullRequests: prRes.total_count,
+          issues: issueRes.total_count,
+          source: 'live',
+        };
+      }
+    } catch {
+      // Keep estimated fallback quietly when search API is rate-limited
+    }
+
     return {
       profile,
       repos: sortedRepos,
       contributions,
       contributionsSource,
+      activityTotals,
     };
   } catch (err) {
     const status = (err as { status?: number })?.status;
@@ -196,11 +238,14 @@ export async function fetchGitHubBundle(usernameInput: string): Promise<GitHubFe
       note =
         'GitHub API rate limit reached for this network. Showing editable fallback data until the limit resets.';
     }
+    const fallbackRepos = createFallbackRepos(username);
+    const fallbackContribs = generateSeededContributions(username, 1);
     return {
       profile: createFallbackProfile(username, note),
-      repos: createFallbackRepos(username),
-      contributions: generateSeededContributions(username, 1),
+      repos: fallbackRepos,
+      contributions: fallbackContribs,
       contributionsSource: 'estimated',
+      activityTotals: estimateActivityTotals(fallbackRepos, fallbackContribs),
     };
   }
 }

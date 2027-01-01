@@ -52,28 +52,26 @@ export function ContributionHeatmap({ days, stats, source, themeKey }: Contribut
     : 'Hover or focus a square to inspect daily contributions';
 
   return (
-    <section id="activity" className="scroll-mt-20 py-10">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="glass-panel rounded-2xl p-6 sm:p-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2
-                className="font-display text-2xl font-semibold tracking-tight"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                Contribution Activity
-              </h2>
-              <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
-                {stats.total.toLocaleString()} contributions in the last 12 months
-                <span aria-hidden="true"> · </span>
-                <span>{source === 'live' ? 'Live GitHub calendar' : 'Estimated activity'}</span>
-              </p>
-            </div>
+    <div className="glass-panel flex h-full flex-col rounded-2xl p-6 sm:p-7">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2
+            className="font-display text-2xl font-semibold tracking-tight"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            Contribution Activity
+          </h2>
+          <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
+            {stats.total.toLocaleString()} contributions in the last 12 months
+            <span aria-hidden="true"> · </span>
+            <span>{source === 'live' ? 'Live GitHub calendar' : 'Estimated activity'}</span>
+          </p>
+        </div>
 
-            <div className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }} aria-live="polite">
-              {activeInfo}
-            </div>
-          </div>
+        <div className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }} aria-live="polite">
+          {activeInfo}
+        </div>
+      </div>
 
           {/* Heatmap grid container */}
           <div className="subtle-scroll mt-6 overflow-x-auto pb-2">
@@ -156,10 +154,10 @@ export function ContributionHeatmap({ days, stats, source, themeKey }: Contribut
 
           {/* Legend & Summary stats */}
           <div
-            className="mt-6 flex flex-col gap-5 border-t pt-5 lg:flex-row lg:items-center lg:justify-between"
+            className="mt-auto flex flex-col gap-5 border-t pt-5 xl:flex-row xl:items-center xl:justify-between"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <div className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
               <div>
                 <div className="font-mono text-lg font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
                   {stats.longestStreak} days
@@ -207,8 +205,6 @@ export function ContributionHeatmap({ days, stats, source, themeKey }: Contribut
               <span>More</span>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
+    </div>
   );
 }

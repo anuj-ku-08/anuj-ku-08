@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, SlidersHorizontal, ExternalLink, RotateCcw } from 'lucide-react';
 import type {
+  ActivityTotals,
   ContributionDay,
   GitHubProfile,
+  ReadmeExportConfig,
   Repository,
+  StatsCardConfig,
   ThemeId,
 } from './types/profile';
 import { THEME_MAP } from './data/themes';
@@ -16,8 +19,10 @@ import {
 import {
   computeContributionStats,
   computeLanguageStats,
+  estimateActivityTotals,
   fetchGitHubBundle,
 } from './services/github';
+import { DEFAULT_README_CONFIG } from './utils/readmeBuilder';
 import { AmbientBackground, type ParticleDensity } from './components/AmbientBackground';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -25,14 +30,28 @@ import { ThemeSwitcherBar } from './components/ThemeSwitcherBar';
 import { RepoCard } from './components/RepoCard';
 import { RepoDetailsModal } from './components/RepoDetailsModal';
 import { ContributionHeatmap } from './components/ContributionHeatmap';
+import { StatsCardWidget } from './components/StatsCardWidget';
 import { LanguageBreakdown } from './components/LanguageBreakdown';
 import { EditProfileDrawer } from './components/EditProfileDrawer';
+import { ReadmeModal } from './components/ReadmeModal';
 
 const STORAGE_KEYS = {
   theme: 'gh_theme_id_v1',
   density: 'gh_particle_density_v1',
   paused: 'gh_motion_paused_v1',
   customBundle: 'gh_custom_bundle_v1',
+  statsConfig: 'gh_stats_card_config_v1',
+  readmeConfig: 'gh_readme_export_config_v1',
+};
+
+const DEFAULT_STATS_CONFIG: StatsCardConfig = {
+  showCommits: true,
+  showPrs: true,
+  showIssues: true,
+  showStars: true,
+  glowLevel: 'subtle',
+  gradientStyle: 'wash',
+  layoutMode: 'grid',
 };
 
 interface SavedBundle {
@@ -73,8 +92,23 @@ export default function App() {
     generateSeededContributions(DEFAULT_USERNAME, 1)
   );
   const [contribSource, setContribSource] = useState<'live' | 'estimated'>('estimated');
+  const [activityTotals, setActivityTotals] = useState<ActivityTotals>(() =>
+    estimateActivityTotals(
+      createFallbackRepos(DEFAULT_USERNAME),
+      generateSeededContributions(DEFAULT_USERNAME, 1)
+    )
+  );
   const [contribIntensity, setContribIntensity] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  const [statsConfig, setStatsConfig] = useState<StatsCardConfig>(() => ({
+    ...DEFAULT_STATS_CONFIG,
+    ...readStorage<Partial<StatsCardConfig>>(STORAGE_KEYS.statsConfig, {}),
+  }));
+  const [readmeConfig, setReadmeConfig] = useState<ReadmeExportConfig>(() => ({
+    ...DEFAULT_README_CONFIG,
+    ...readStorage<Partial<ReadmeExportConfig>>(STORAGE_KEYS.readmeConfig, {}),
+  }));
 
   // Filters & interactive views
   const [searchQuery, setSearchQuery] = useState('');
@@ -84,6 +118,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<'profile' | 'repos'>('profile');
   const [editingRepo, setEditingRepo] = useState<Repository | null>(null);
+  const [readmeModalOpen, setReadmeModalOpen] = useState(false);
   const [toast, setToast] = useState<string>('');
 
   const activeTheme = THEME_MAP[themeId];
@@ -123,6 +158,22 @@ export default function App() {
     }
   }, [density, paused]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.statsConfig, JSON.stringify(statsConfig));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [statsConfig]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.readmeConfig, JSON.stringify(readmeConfig));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [readmeConfig]);
+
   const loadFromGitHub = useCallback(
     async (username: string, announce = false) => {
       setIsLoading(true);
@@ -132,6 +183,7 @@ export default function App() {
         setRepos(result.repos);
         setContributions(result.contributions);
         setContribSource(result.contributionsSource);
+        setActivityTotals(result.activityTotals);
         setLanguageFilter('All');
         if (announce) {
           showToast(
@@ -155,7 +207,9 @@ export default function App() {
       setRepos(saved.repos);
       const scale = saved.contribIntensity || 1;
       setContribIntensity(scale);
-      setContributions(generateSeededContributions(saved.username || DEFAULT_USERNAME, scale));
+      const seeded = generateSeededContributions(saved.username || DEFAULT_USERNAME, scale);
+      setContributions(seeded);
+      setActivityTotals(estimateActivityTotals(saved.repos, seeded));
       setContribSource('estimated');
       setIsLoading(false);
       return;
@@ -200,7 +254,9 @@ export default function App() {
     setProfile(nextProfile);
     setContribIntensity(intensity);
     if (contribSource === 'estimated') {
-      setContributions(generateSeededContributions(nextProfile.login, intensity));
+      const seeded = generateSeededContributions(nextProfile.login, intensity);
+      setContributions(seeded);
+      setActivityTotals(estimateActivityTotals(repos, seeded));
     }
     persistCustom(nextProfile, repos, intensity);
     setDrawerOpen(false);
@@ -311,11 +367,12 @@ export default function App() {
               setDrawerTab('profile');
               setDrawerOpen(true);
             }}
+            onOpenReadme={() => setReadmeModalOpen(true)}
           />
 
           {/* Top Repositories Showcase */}
           <section id="repositories" className="scroll-mt-20 py-10">
-            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <div className="mx-auto max-w-7xl px-5 sm:px-8">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <div>
                   <h2
@@ -454,12 +511,33 @@ export default function App() {
             </div>
           </section>
 
-          <ContributionHeatmap
-            days={contributions}
-            stats={contribStats}
-            source={contribSource}
-            themeKey={themeId}
-          />
+          {/* Activity Split: Contribution Heatmap + Customizable Stats Card */}
+          <section id="activity" className="scroll-mt-20 py-10">
+            <div className="mx-auto max-w-7xl px-5 sm:px-8">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+                <div className="lg:col-span-7 xl:col-span-8 min-w-0">
+                  <ContributionHeatmap
+                    days={contributions}
+                    stats={contribStats}
+                    source={contribSource}
+                    themeKey={themeId}
+                  />
+                </div>
+                <div className="lg:col-span-5 xl:col-span-4 min-w-0">
+                  <StatsCardWidget
+                    username={profile.login}
+                    theme={activeTheme}
+                    contribStats={contribStats}
+                    activityTotals={activityTotals}
+                    totalStars={totalStars}
+                    config={statsConfig}
+                    onChangeConfig={setStatsConfig}
+                    onOpenReadme={() => setReadmeModalOpen(true)}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
 
           <LanguageBreakdown
             languages={languageStats}
@@ -473,11 +551,18 @@ export default function App() {
           className="border-t py-8"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
-          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-5 text-sm sm:flex-row sm:items-center sm:px-8">
+          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-5 text-sm sm:flex-row sm:items-center sm:px-8">
             <span style={{ color: 'var(--text-muted)' }}>
               {profile.name} · @{profile.login}
             </span>
-            <div className="flex items-center gap-5" style={{ color: 'var(--text-secondary)' }}>
+            <div className="flex flex-wrap items-center gap-5" style={{ color: 'var(--text-secondary)' }}>
+              <button
+                type="button"
+                onClick={() => setReadmeModalOpen(true)}
+                className="transition-colors hover:text-[var(--accent-primary)] cursor-pointer"
+              >
+                Profile README
+              </button>
               <a
                 href={profile.htmlUrl}
                 target="_blank"
@@ -504,6 +589,22 @@ export default function App() {
       </div>
 
       {/* Modals & Drawers */}
+      <ReadmeModal
+        open={readmeModalOpen}
+        onClose={() => setReadmeModalOpen(false)}
+        profile={profile}
+        repos={repos}
+        languages={languageStats}
+        theme={activeTheme}
+        statsConfig={statsConfig}
+        contribStats={contribStats}
+        activityTotals={activityTotals}
+        totalStars={totalStars}
+        readmeConfig={readmeConfig}
+        onUpdateReadmeConfig={setReadmeConfig}
+        onToast={showToast}
+      />
+
       <RepoDetailsModal
         repo={selectedRepo}
         onClose={() => setSelectedRepo(null)}

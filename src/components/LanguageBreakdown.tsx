@@ -22,7 +22,7 @@ export function LanguageBreakdown({
 
   return (
     <section id="languages" className="scroll-mt-20 pt-4 pb-16">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="glass-panel rounded-2xl p-6 sm:p-8">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>

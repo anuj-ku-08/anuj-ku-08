@@ -43,7 +43,7 @@ export function HeroSection({
 
   return (
     <section id="overview" className="scroll-mt-20 pt-10 pb-8 sm:pt-14 sm:pb-10">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         {/* Balanced 2-Column Hero Split */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
           {/* Left column: Identity & narrative */}
