@@ -35,15 +35,7 @@ Software Developer · Building clean web apps and open-source tools
 
 ---
 
-### Top Projects
 
-| Project | Description | Stack |
-| :--- | :--- | :--- |
-| **[project-one](https://github.com/anuj-ku-08/project-one)** | Short one-line summary of what this project does. | TypeScript · React |
-| **[project-two](https://github.com/anuj-ku-08/project-two)** | Short one-line summary of what this project does. | Node.js · Express |
-| **[project-three](https://github.com/anuj-ku-08/project-three)** | Short one-line summary of what this project does. | Python |
-
----
 
 ### GitHub Stats
 
