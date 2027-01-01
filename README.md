@@ -39,10 +39,6 @@ Software Developer · Building clean web apps and open-source tools
 
 ### GitHub Stats
 
-<p align="center">
-  <img height="150" src="https://github-readme-stats.vercel.app/api?username=anuj-ku-08&show_icons=true&include_all_commits=true&hide_title=false&bg_color=0d1117&title_color=e6edf3&text_color=8b949e&icon_color=58a6ff&border_color=30363d" alt="GitHub Stats" />
-  <img height="150" src="https://github-readme-stats.vercel.app/api/top-langs/?username=anuj-ku-08&layout=compact&langs_count=6&bg_color=0d1117&title_color=e6edf3&text_color=8b949e&border_color=30363d" alt="Top Languages" />
-</p>
 
 <p align="center">
   <img width="480" src="https://streak-stats.demolab.com/?user=anuj-ku-08&background=0d1117&border=30363d&stroke=30363d&ring=58a6ff&fire=58a6ff&currStreakNum=e6edf3&sideNums=e6edf3&currStreakLabel=58a6ff&sideLabels=8b949e&dates=8b949e" alt="Contribution Streak" />
