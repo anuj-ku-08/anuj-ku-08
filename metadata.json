@@ -1,0 +1,6 @@
+{
+  "name": "anuj-ku-08 · Animated GitHub Profile",
+  "description": "Animated GitHub profile theme for github.com/anuj-ku-08 featuring floating mouse-reactive particles, four switchable gradient themes, glowing 3D-tilt repository cards, an interactive contribution heatmap, and live GitHub API data with an editable local fallback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
